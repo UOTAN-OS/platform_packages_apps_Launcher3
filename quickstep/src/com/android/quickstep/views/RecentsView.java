@@ -3554,7 +3554,7 @@ public abstract class RecentsView<
     private void dismissCurrentTask() {
         TaskView taskView = getNextPageTaskView();
         if (taskView != null) {
-            dismissTaskView(taskView, true /*animateTaskView*/, true /*removeTask*/);
+            dismissTaskView(taskView, true /* removeTask */);
         }
     }
 
