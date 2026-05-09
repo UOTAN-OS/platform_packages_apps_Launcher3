@@ -49,6 +49,7 @@ import androidx.preference.PreferenceFragmentCompat.OnPreferenceStartScreenCallb
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceGroup.PreferencePositionCallback;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.TwoStatePreference;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.BuildConfig;
@@ -57,6 +58,7 @@ import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.R;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.display.LauncherDisplayInfo;
+import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.SettingsCache;
 
@@ -72,6 +74,7 @@ public class SettingsActivity extends FragmentActivity
     public static final String FIXED_LANDSCAPE_MODE = "pref_fixed_landscape_mode";
 
     private static final String NOTIFICATION_DOTS_PREFERENCE_KEY = "pref_icon_badging";
+    private static final String ALLAPPS_THEMED_ICONS_PREFERENCE_KEY = "pref_allapps_themed_icons";
 
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
@@ -175,6 +178,7 @@ public class SettingsActivity extends FragmentActivity
         private String mHighLightKey;
 
         private boolean mPreferenceHighlighted = false;
+        private Preference mThemeAllAppsIconsPref;
 
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -308,6 +312,15 @@ public class SettingsActivity extends FragmentActivity
                         preference.setOrder(0);
                     }
                     return mDeveloperOptionsEnabled;
+                case ALLAPPS_THEMED_ICONS_PREFERENCE_KEY:
+                    mThemeAllAppsIconsPref = preference;
+                    updateThemeAllAppsIconsPref();
+                    preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                        Settings.Secure.putInt(getContext().getContentResolver(),
+                                SettingsCache.ALL_APPS_THEMED_ICONS, (boolean) newValue ? 1 : 0);
+                        return true;
+                    });
+                    return true;
                 case FIXED_LANDSCAPE_MODE:
                     if ((InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
                                     == TYPE_MULTI_DISPLAY)
@@ -347,6 +360,10 @@ public class SettingsActivity extends FragmentActivity
             if (mRestartOnResume) {
                 recreateActivityNow();
             }
+
+            if (mThemeAllAppsIconsPref != null) {
+                updateThemeAllAppsIconsPref();
+            }
         }
 
         @Override
@@ -367,6 +384,19 @@ public class SettingsActivity extends FragmentActivity
             } else {
                 mRestartOnResume = true;
             }
+        }
+
+        private void updateThemeAllAppsIconsPref() {
+            boolean enabled = ThemeManager.INSTANCE.get(getContext()).isMonoThemeEnabled();
+            mThemeAllAppsIconsPref.setEnabled(enabled);
+            if (mThemeAllAppsIconsPref instanceof TwoStatePreference) {
+                ((TwoStatePreference) mThemeAllAppsIconsPref).setChecked(
+                        SettingsCache.INSTANCE.get(getContext()).getValue(
+                                SettingsCache.ALL_APPS_THEMED_ICONS_URI));
+            }
+            mThemeAllAppsIconsPref.setSummary(getContext().getString(enabled
+                    ? R.string.pref_themed_icons_summary
+                    : R.string.themed_icons_disabled_summary));
         }
 
         private void recreateActivityNow() {

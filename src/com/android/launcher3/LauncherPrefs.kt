@@ -260,7 +260,6 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
             backedUpItem(ENABLE_TWO_LINE_TOGGLE_KEY, Boolean::class.java) { context ->
                 DefaultsValueProvider.get(context).enableTwoLineToggle
             }
-
         @JvmField
         val PROMISE_ICON_IDS = nonRestorableItem(InstallSessionHelper.PROMISE_ICON_IDS, "")
         @JvmField val WORK_EDU_STEP = backedUpItem("showed_work_profile_edu", 0)

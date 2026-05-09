@@ -307,7 +307,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     private CancellableTask mIconLoadRequest;
 
     private boolean mHighResUpdateInProgress = false;
-
     public BubbleTextView(Context context) {
         this(context, null, 0);
     }
