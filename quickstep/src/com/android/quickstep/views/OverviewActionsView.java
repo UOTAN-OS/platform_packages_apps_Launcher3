@@ -216,10 +216,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
-        findViewById(R.id.action_lens).setOnClickListener(this);
-        updateLensButtonVisibility();
-
         findViewById(R.id.action_clear_all).setOnClickListener(this);
+
+        View lens = findViewById(R.id.action_lens);
+        if (lens != null) {
+            lens.setOnClickListener(this);
+        }
+        updateLensButtonVisibility();
     }
 
     @Override
