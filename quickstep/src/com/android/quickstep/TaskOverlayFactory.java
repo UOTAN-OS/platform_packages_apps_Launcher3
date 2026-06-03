@@ -400,6 +400,21 @@ public class TaskOverlayFactory {
             public void onSaveAppPair() {
                 endLiveTileMode(TaskOverlay.this::saveAppPair);
             }
+
+            public void onLens() {
+                if (mIsAllowedByPolicy) {
+                    endLiveTileMode(() -> {
+                        RecentsView recentsView =
+                                mTaskContainer.getTaskView().getRecentsView();
+                        if (recentsView != null) {
+                            recentsView.startHome();
+                        }
+                        mImageApi.startLensActivity();
+                    });
+                } else {
+                    showBlockedByPolicyMessage();
+                }
+            }
         }
     }
 
@@ -416,5 +431,8 @@ public class TaskOverlayFactory {
 
         /** User wants to save an app pair with current group of apps. */
         void onSaveAppPair();
+
+        /** User wants to send the current task snapshot to Google Lens. */
+        void onLens();
     }
 }

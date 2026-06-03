@@ -19,6 +19,7 @@ package com.android.quickstep.views;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.provider.Settings;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -39,6 +40,7 @@ import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.NavigationMode;
 import com.android.quickstep.TaskOverlayFactory.OverlayUICallbacks;
+import com.android.quickstep.util.ImageActionUtils;
 import com.android.quickstep.util.LayoutUtils;
 import com.android.wm.shell.shared.TypefaceUtils;
 import com.android.wm.shell.shared.TypefaceUtils.FontFamily;
@@ -213,6 +215,24 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
+        findViewById(R.id.action_lens).setOnClickListener(this);
+        updateLensButtonVisibility();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility == VISIBLE) {
+            updateLensButtonVisibility();
+        }
+    }
+
+    private void updateLensButtonVisibility() {
+        View lens = findViewById(R.id.action_lens);
+        boolean enabled = Settings.Secure.getInt(
+                getContext().getContentResolver(), "launcher_lens_icon", 0) != 0;
+        lens.setVisibility(enabled && ImageActionUtils.isLensAvailable(getContext())
+                ? VISIBLE : GONE);
     }
 
     /**
@@ -236,6 +256,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             mCallbacks.onSplit();
         } else if (id == R.id.action_save_app_pair) {
             mCallbacks.onSaveAppPair();
+        } else if (id == R.id.action_lens) {
+            mCallbacks.onLens();
         }
     }
 

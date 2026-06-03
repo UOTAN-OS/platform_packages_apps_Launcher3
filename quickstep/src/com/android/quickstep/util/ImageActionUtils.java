@@ -43,6 +43,7 @@ import android.service.chooser.ChooserAction;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.UiThread;
 import androidx.annotation.WorkerThread;
 import androidx.core.content.FileProvider;
 
@@ -68,6 +69,16 @@ public class ImageActionUtils {
     private static final String SUB_FOLDER = "Overview";
     private static final String BASE_NAME = "overview_image_";
     private static final String TAG = "ImageActionUtils";
+    private static final ComponentName LENS_SHARE_COMPONENT = new ComponentName(
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.apps.search.lens.LensShareEntryPointActivity");
+
+    public static boolean isLensAvailable(Context context) {
+        Intent intent = new Intent(Intent.ACTION_SEND)
+                .setComponent(LENS_SHARE_COMPONENT)
+                .setType("image/png");
+        return context.getPackageManager().resolveActivity(intent, 0) != null;
+    }
 
     /**
      * Saves screenshot to location determine by SystemUiProxy
@@ -138,6 +149,37 @@ public class ImageActionUtils {
             }
             startShareActivity(context, bitmapSupplier, crop, intent, tag,
                     /* customActions= */null);
+        });
+    }
+
+    /** Launches Google Lens with the current task snapshot if its share entry point exists. */
+    @UiThread
+    public static void startLensActivity(Context context, Supplier<Bitmap> bitmapSupplier,
+            Rect crop, String tag) {
+        if (!isLensAvailable(context)) {
+            Log.w(tag, "Google Lens share activity is unavailable");
+            return;
+        }
+        UI_HELPER_EXECUTOR.execute(() -> {
+            Bitmap bitmap = bitmapSupplier.get();
+            if (bitmap == null) {
+                Log.e(tag, "No snapshot available, not starting Lens");
+                return;
+            }
+            Uri uri = getImageUri(bitmap, crop, context, tag);
+            Intent intent = new Intent(Intent.ACTION_SEND)
+                    .setComponent(LENS_SHARE_COMPONENT)
+                    .addFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_GRANT_READ_URI_PERMISSION)
+                    .setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, uri);
+            intent.setClipData(new ClipData(
+                            new ClipDescription("overview_image", new String[]{"image/png"}),
+                            new ClipData.Item(uri)));
+            try {
+                context.startActivity(intent);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.e(tag, "Unable to start Google Lens", e);
+            }
         });
     }
 
