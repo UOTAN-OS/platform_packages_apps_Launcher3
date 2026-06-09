@@ -327,6 +327,10 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
             backedUpItem("pref_expanded_popup_menu", ExpandedSection.SYSTEM)
 
         @JvmField
+        val SMARTSPACER_ENABLED =
+            backedUpItem(SettingsActivity.SMARTSPACER_PREFERENCE_KEY, false)
+
+        @JvmField
         val NON_FIXED_LANDSCAPE_GRID_NAME =
             ConstantItem(
                 NON_FIXED_LANDSCAPE_GRID_NAME_PREFS_KEY,

@@ -50,6 +50,13 @@
         launcher:logIdOn="615"
         launcher:logIdOff="616" />
     <SwitchPreferenceCompat
+        android:key="pref_enable_smartspacer"
+        android:title="@string/pref_enable_smartspacer_title"
+        android:summary="@string/pref_enable_smartspacer_summary"
+        android:defaultValue="false"
+        android:persistent="true" />
+
+    <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="pref_enable_minus_one"
         android:summary="@string/pref_show_google_now_summary"

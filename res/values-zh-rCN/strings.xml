@@ -168,6 +168,8 @@
     <string name="compose_developer_options_section" msgid="8211460486549952595">"Jetpack Compose"</string>
     <string name="enable_composition_tracing_title" msgid="8989606591739368424">"启用组合跟踪功能"</string>
     <string name="enable_composition_tracing_desc" msgid="7187566039216492405">"在概览中获取 Perfetto 跟踪记录时启用组合跟踪功能"</string>
+    <string name="pref_enable_smartspacer_title">"在主屏幕显示 Smartspacer"</string>
+    <string name="pref_enable_smartspacer_summary">"用 Smartspacer 替换首页顶部状态区域"</string>
     <string name="landscape_mode_title" msgid="5138814555934843926">"横屏模式"</string>
     <string name="landscape_mode_desc" msgid="3085236452297838664">"将主屏幕设为横屏模式"</string>
     <string name="notification_dots_title" msgid="9062440428204120317">"通知圆点"</string>
