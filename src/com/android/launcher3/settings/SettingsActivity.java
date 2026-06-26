@@ -37,10 +37,8 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
-import androidx.core.view.WindowCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
@@ -61,12 +59,15 @@ import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.SettingsCache;
+import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
+import com.android.settingslib.widget.ExpressiveDesignEnabledProvider;
 
 /**
  * Settings activity for Launcher.
  */
-public class SettingsActivity extends FragmentActivity
-        implements OnPreferenceStartFragmentCallback, OnPreferenceStartScreenCallback {
+public class SettingsActivity extends CollapsingToolbarBaseActivity
+        implements OnPreferenceStartFragmentCallback, OnPreferenceStartScreenCallback,
+        ExpressiveDesignEnabledProvider {
 
     @VisibleForTesting
     static final String DEVELOPER_OPTIONS_KEY = "pref_developer_options";
@@ -74,8 +75,12 @@ public class SettingsActivity extends FragmentActivity
     public static final String FIXED_LANDSCAPE_MODE = "pref_fixed_landscape_mode";
     public static final String SMARTSPACER_PREFERENCE_KEY = "pref_enable_smartspacer";
 
+    private static final String NAVIGATION_BAR_HINT = "navigation_bar_hint";
     private static final String NOTIFICATION_DOTS_PREFERENCE_KEY = "pref_icon_badging";
+    private static final String NAVIGATION_BAR_HINT_PREFERENCE_KEY = "navigation_bar_hint";
     private static final String ALLAPPS_THEMED_ICONS_PREFERENCE_KEY = "pref_allapps_themed_icons";
+    private static final Uri NAVIGATION_BAR_HINT_URI =
+            Settings.Secure.getUriFor(NAVIGATION_BAR_HINT);
 
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
@@ -90,16 +95,7 @@ public class SettingsActivity extends FragmentActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.settings_activity);
-
-        setActionBar(findViewById(R.id.action_bar));
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-
         Intent intent = getIntent();
-        if (intent.hasExtra(EXTRA_FRAGMENT_ROOT_KEY) || intent.hasExtra(EXTRA_FRAGMENT_ARGS)
-                || intent.hasExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY)) {
-            getActionBar().setDisplayHomeAsUpEnabled(true);
-        }
 
         if (savedInstanceState == null) {
             Bundle args = intent.getBundleExtra(EXTRA_FRAGMENT_ARGS);
@@ -121,8 +117,15 @@ public class SettingsActivity extends FragmentActivity
                     getString(R.string.settings_fragment_name));
             f.setArguments(args);
             // Display the fragment as the main content.
-            fm.beginTransaction().replace(R.id.content_frame, f).commit();
+            fm.beginTransaction()
+                    .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame, f)
+                    .commit();
         }
+    }
+
+    @Override
+    public boolean isExpressiveDesignEnabled() {
+        return true;
     }
 
     private boolean startPreference(String fragment, Bundle args, String key) {
@@ -170,7 +173,8 @@ public class SettingsActivity extends FragmentActivity
      */
     public static class LauncherSettingsFragment extends PreferenceFragmentCompat {
 
-        private @Nullable SafeCloseable mSettingCacheSafeCloseable;
+        private @Nullable SafeCloseable mDeveloperOptionsCloseable;
+        private @Nullable SafeCloseable mNavigationBarHintCloseable;
 
         protected boolean mDeveloperOptionsEnabled = false;
 
@@ -179,6 +183,7 @@ public class SettingsActivity extends FragmentActivity
         private String mHighLightKey;
 
         private boolean mPreferenceHighlighted = false;
+        private TwoStatePreference mNavigationBarHintPref;
         private Preference mThemeAllAppsIconsPref;
 
         @Override
@@ -189,7 +194,7 @@ public class SettingsActivity extends FragmentActivity
                 Uri devUri = Settings.Global.getUriFor(DEVELOPMENT_SETTINGS_ENABLED);
                 SettingsCache settingsCache = SettingsCache.INSTANCE.get(getContext());
                 mDeveloperOptionsEnabled = settingsCache.getValue(devUri);
-                mSettingCacheSafeCloseable = settingsCache.getListenableRef(devUri).forEach(
+                mDeveloperOptionsCloseable = settingsCache.getListenableRef(devUri).forEach(
                         MAIN_EXECUTOR, (v) -> {
                             if (v != mDeveloperOptionsEnabled) {
                                 tryRecreateActivity();
@@ -215,7 +220,7 @@ public class SettingsActivity extends FragmentActivity
             PreferenceScreen screen = getPreferenceScreen();
             for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
                 Preference preference = screen.getPreference(i);
-                if (!initPreference(preference)) {
+                if (!initPreferenceTree(preference)) {
                     screen.removePreference(preference);
                 }
             }
@@ -247,6 +252,10 @@ public class SettingsActivity extends FragmentActivity
                 if (pref.getKey() != null && pref.getKey().equals(targetKey)) {
                     return true;
                 }
+                if (pref instanceof PreferenceGroup
+                        && isKeyInPreferenceGroup(targetKey, (PreferenceGroup) pref)) {
+                    return true;
+                }
             }
             return false;
         }
@@ -268,11 +277,31 @@ public class SettingsActivity extends FragmentActivity
                     if (foundKey != null) {
                         return foundKey;
                     }
+                } else if (pref instanceof PreferenceGroup
+                        && isKeyInPreferenceGroup(targetKey, (PreferenceGroup) pref)) {
+                    return parent;
                 } else if (pref.getKey() != null && pref.getKey().equals(targetKey)) {
                     return parent;
                 }
             }
             return null;
+        }
+
+        private boolean initPreferenceTree(Preference preference) {
+            if (!initPreference(preference)) {
+                return false;
+            }
+            if (preference instanceof PreferenceGroup) {
+                PreferenceGroup group = (PreferenceGroup) preference;
+                for (int i = group.getPreferenceCount() - 1; i >= 0; i--) {
+                    Preference child = group.getPreference(i);
+                    if (!initPreferenceTree(child)) {
+                        group.removePreference(child);
+                    }
+                }
+                return preference instanceof PreferenceScreen || group.getPreferenceCount() > 0;
+            }
+            return true;
         }
 
         @Override
@@ -313,6 +342,23 @@ public class SettingsActivity extends FragmentActivity
                         preference.setOrder(0);
                     }
                     return mDeveloperOptionsEnabled;
+                case NAVIGATION_BAR_HINT_PREFERENCE_KEY:
+                    if (!info.getNavigationMode().hasGestures) {
+                        return false;
+                    }
+                    mNavigationBarHintPref = (TwoStatePreference) preference;
+                    mNavigationBarHintPref.setOnPreferenceChangeListener((pref, newValue) -> {
+                        Settings.Secure.putInt(getContext().getContentResolver(),
+                                NAVIGATION_BAR_HINT, (boolean) newValue ? 1 : 0);
+                        return true;
+                    });
+                    updateNavigationBarHintPref();
+                    mNavigationBarHintCloseable = SettingsCache.INSTANCE.get(getContext())
+                            .getListenableRef(NAVIGATION_BAR_HINT_URI).forEach(MAIN_EXECUTOR, (v) -> {
+                                updateNavigationBarHintPref();
+                                return null;
+                            });
+                    return true;
                 case ALLAPPS_THEMED_ICONS_PREFERENCE_KEY:
                     mThemeAllAppsIconsPref = preference;
                     updateThemeAllAppsIconsPref();
@@ -365,14 +411,21 @@ public class SettingsActivity extends FragmentActivity
             if (mThemeAllAppsIconsPref != null) {
                 updateThemeAllAppsIconsPref();
             }
+            if (mNavigationBarHintPref != null) {
+                updateNavigationBarHintPref();
+            }
         }
 
         @Override
         public void onDestroy() {
             super.onDestroy();
-            if (mSettingCacheSafeCloseable != null) {
-                mSettingCacheSafeCloseable.close();
-                mSettingCacheSafeCloseable = null;
+            if (mDeveloperOptionsCloseable != null) {
+                mDeveloperOptionsCloseable.close();
+                mDeveloperOptionsCloseable = null;
+            }
+            if (mNavigationBarHintCloseable != null) {
+                mNavigationBarHintCloseable.close();
+                mNavigationBarHintCloseable = null;
             }
         }
 
@@ -398,6 +451,11 @@ public class SettingsActivity extends FragmentActivity
             mThemeAllAppsIconsPref.setSummary(getContext().getString(enabled
                     ? R.string.pref_themed_icons_summary
                     : R.string.themed_icons_disabled_summary));
+        }
+
+        private void updateNavigationBarHintPref() {
+            mNavigationBarHintPref.setChecked(SettingsCache.INSTANCE.get(getContext())
+                    .getValue(NAVIGATION_BAR_HINT_URI));
         }
 
         private void recreateActivityNow() {
