@@ -317,6 +317,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         mClosingFreeformWindowTransY =
                 res.getDimensionPixelSize(R.dimen.closing_freeform_window_trans_y);
         mMaxShadowRadius = res.getDimensionPixelSize(R.dimen.max_shadow_radius);
+        mMaxBlurRadius = res.getInteger(R.integer.max_depth_blur_radius);
 
         mLauncher.addOnDeviceProfileChangeListener(this);
         mSystemUiProxy = SystemUiProxy.INSTANCE.get(mLauncher);
@@ -1372,7 +1373,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
     /** Returns animator that controls depth/blur of the background during app/widget opening. */
     private Animator getBackgroundAnimator() {
-        if (!Flags.allAppsSurface()) {
+        if (!Flags.allAppsSurface() || !Utilities.blurBackgroundAtAppLaunch(mLauncher)) {
             // Don't animate/blur the background for this launch, regardless of the launcher state.
             // We have too many performance issues with the blur.
             return new AnimatorSet();
@@ -1408,8 +1409,15 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     .setEffectLayer()
                     .build();
 
+            backgroundRadiusAnim.addUpdateListener(animation -> {
+                float progress = animation.getAnimatedFraction();
+                try (SurfaceControl.Transaction transaction = new SurfaceControl.Transaction()) {
+                    transaction.setBackgroundBlurRadius(dimLayer,
+                            Math.round(progress * mMaxBlurRadius));
+                    transaction.apply();
+                }
+            });
             backgroundRadiusAnim.addListener(AnimatorListeners.forEndCallback(() -> {
-                // Use try-with-resources to ensure the transaction gets closed.
                 try (SurfaceControl.Transaction transaction = new SurfaceControl.Transaction()) {
                     transaction.remove(dimLayer).apply();
                 }
@@ -2054,7 +2062,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         new ScalingWorkspaceRevealAnim(mLauncher, rectFSpringAnim,
                                 rectFSpringAnim.getTargetRect(),
                                 !fromPredictiveBack /* playAlphaReveal */,
-                                true /* playBlur */).getAnimators());
+                                Utilities.blurBackgroundAtAppLaunch(
+                                        mLauncher) /* playBlur */).getAnimators());
 
                 // We play StaggeredWorkspaceAnim as a part of the closing window animation.
                 playWorkspaceReveal = false;
