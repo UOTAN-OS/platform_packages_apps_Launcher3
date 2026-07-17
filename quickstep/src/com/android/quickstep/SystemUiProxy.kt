@@ -31,6 +31,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Message
 import android.os.RemoteException
+import android.os.SystemProperties
 import android.os.Trace
 import android.os.Trace.traceBegin
 import android.os.Trace.traceEnd
@@ -43,6 +44,8 @@ import android.view.RemoteAnimationTarget
 import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.ViewConfiguration
+import android.window.DesktopExperienceFlags
+import android.window.DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS
 import android.window.IOnBackInvokedCallback
 import android.window.RemoteTransition
 import android.window.TaskSnapshot
@@ -459,6 +462,13 @@ constructor(
         }
 
     override fun onNavHandleTap(eventTime: Long, displayId: Int, taskId: Int) {
+        if (SystemProperties.getBoolean(MOMENT_DEBUG_PROPERTY, false)) {
+            Log.d(
+                TAG,
+                "tap display=$displayId taskId=$taskId eventTime=$eventTime " +
+                    "previousDisplay=$lastNavHandleTapDisplayId",
+            )
+        }
         if (
             displayId == lastNavHandleTapDisplayId &&
                 taskId == lastNavHandleTapTaskId &&
@@ -466,6 +476,9 @@ constructor(
         ) {
             clearPendingNavHandleTap()
             executeWithErrorLog({ "Failed call onNavHandleDoubleTap" }) {
+                if (SystemProperties.getBoolean(MOMENT_DEBUG_PROPERTY, false)) {
+                    Log.d(TAG, "double tap display=$displayId -> SystemUI")
+                }
                 systemUiProxy?.onNavHandleDoubleTap(displayId, taskId)
             }
         } else {
@@ -1447,6 +1460,7 @@ constructor(
 
     companion object {
         private const val TAG = "SystemUiProxy"
+        private const val MOMENT_DEBUG_PROPERTY = "persist.debug.wm.moment"
 
         @JvmField val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getSystemUiProxy)
 

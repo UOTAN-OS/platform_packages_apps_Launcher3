@@ -24,6 +24,7 @@ import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.LogConfig.NAV_HANDLE_LONG_PRESS;
 
 import android.content.Context;
+import android.os.SystemProperties;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -50,6 +51,8 @@ import com.android.systemui.shared.system.InputMonitorCompat;
 public class NavHandleLongPressInputConsumer extends DelegateInputConsumer {
 
     private static final String TAG = "NavHandleLongPressIC";
+    private static final String MOMENT_DEBUG_PROPERTY = "persist.debug.wm.moment";
+    private static final String MOMENT_DEBUG_TAG = "MomentNavHandle";
     private static final boolean DEBUG_NAV_HANDLE = Utilities.isPropertyEnabled(
             NAV_HANDLE_LONG_PRESS);
 
@@ -85,6 +88,7 @@ public class NavHandleLongPressInputConsumer extends DelegateInputConsumer {
     private MotionEvent mCurrentDownEvent;  // Down event that started the current gesture.
     private MotionEvent mCurrentMotionEvent;  // Most recent motion event.
     private boolean mDeepPressLogged;  // Whether deep press has been logged for the current touch.
+    private boolean mTouchStartedInNavHandle;
     private boolean mTapCandidate;
 
     public NavHandleLongPressInputConsumer(
@@ -204,8 +208,9 @@ public class NavHandleLongPressInputConsumer extends DelegateInputConsumer {
                 mTouchSlopSquared = mTouchSlopSquaredOriginal;
                 mGestureState.setIsInExtendedSlopRegion(false);
                 mDeepPressLogged = false;
-                mTapCandidate = isInNavBarHorizontalArea(ev.getRawX());
-                if (mTapCandidate) {
+                mTouchStartedInNavHandle = isInNavBarHorizontalArea(ev.getRawX());
+                mTapCandidate = mTouchStartedInNavHandle;
+                if (mTouchStartedInNavHandle) {
                     if (mNavHandle != null) {
                         mNavHandleLongPressHandler.onTouchStarted(mNavHandle);
                     }
@@ -214,6 +219,11 @@ public class NavHandleLongPressInputConsumer extends DelegateInputConsumer {
                     }
                 } else {
                     mMomentTapReceiver.onNavHandleTapCancelled(getDisplayId());
+                }
+                if (SystemProperties.getBoolean(MOMENT_DEBUG_PROPERTY, false)) {
+                    Log.d(MOMENT_DEBUG_TAG, "down display=" + getDisplayId()
+                            + " inHandle=" + mTouchStartedInNavHandle
+                            + " longPress=" + mCanLongPress);
                 }
                 if (DEBUG_NAV_HANDLE) {
                     Log.d(TAG, "ACTION_DOWN");
@@ -257,6 +267,10 @@ public class NavHandleLongPressInputConsumer extends DelegateInputConsumer {
                 if (mTapCandidate) {
                     mMomentTapReceiver.onNavHandleTap(
                             ev.getEventTime(), getDisplayId(), mMomentTargetTaskId);
+                    if (SystemProperties.getBoolean(MOMENT_DEBUG_PROPERTY, false)) {
+                        Log.d(MOMENT_DEBUG_TAG, "tap display=" + getDisplayId()
+                                + " taskId=" + mMomentTargetTaskId);
+                    }
                 }
                 mTapCandidate = false;
                 cancelLongPress(CANCEL_REASON_TOUCH_UP);

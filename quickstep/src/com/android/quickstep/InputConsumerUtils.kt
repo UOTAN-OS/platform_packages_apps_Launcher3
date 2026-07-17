@@ -17,6 +17,8 @@ package com.android.quickstep
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.SystemProperties
+import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -57,6 +59,8 @@ import java.util.function.Consumer
 
 /** Utility class for creating input consumers. */
 object InputConsumerUtils {
+    private const val MOMENT_DEBUG_PROPERTY = "persist.debug.wm.moment"
+    private const val MOMENT_DEBUG_TAG = "MomentNavHandle"
     private const val SUBSTRING_PREFIX = "; "
     private const val NEWLINE_PREFIX = "\n\t\t\t-> "
 
@@ -279,9 +283,20 @@ object InputConsumerUtils {
 
             val navHandle = tac?.navHandle ?: SystemUiProxy.INSTANCE[context]
             val momentTapReceiver = SystemUiProxy.INSTANCE[context]
+            if (SystemProperties.getBoolean(MOMENT_DEBUG_PROPERTY, false)) {
+                Log.d(
+                    MOMENT_DEBUG_TAG,
+                    "selection display=${gestureState.displayId} canStart=$canStartSystemGesture " +
+                        "recents=${previousGestureState.isRecentsAnimationRunning} " +
+                        "longPress=${navHandle.canNavHandleBeLongPressed()} " +
+                        "trackpadIgnored=${ignoreThreeFingerTrackpadForNavHandleLongPress(gestureState)}",
+                )
+            }
             if (
                 canStartSystemGesture &&
                     !previousGestureState.isRecentsAnimationRunning &&
+                    // Keep receiving taps even when the device does not support nav-handle
+                    // long press. The consumer also owns Moment double-tap detection.
                     !ignoreThreeFingerTrackpadForNavHandleLongPress(gestureState)
             ) {
                 reasonString.append(
@@ -294,6 +309,13 @@ object InputConsumerUtils {
                     reasonString.append("stashed handle is long-pressable, ")
                 }
                 reasonString.append("using NavHandleLongPressInputConsumer")
+                if (SystemProperties.getBoolean(MOMENT_DEBUG_PROPERTY, false)) {
+                    Log.d(
+                        MOMENT_DEBUG_TAG,
+                        "install display=${gestureState.displayId} " +
+                            "longPress=${navHandle.canNavHandleBeLongPressed()}",
+                    )
+                }
                 base =
                     NavHandleLongPressInputConsumer(
                         context,
