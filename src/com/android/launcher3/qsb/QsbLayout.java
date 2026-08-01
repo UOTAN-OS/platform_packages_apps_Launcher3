@@ -184,8 +184,9 @@ public class QsbLayout extends FrameLayout implements Reorderable {
 
     @Nullable
     static String getSearchPackage(Context context) {
-        String searchPackage = QsbContainerView.getSearchWidgetPackageName(context);
-        return searchPackage == null ? null : searchPackage;
+        return com.android.launcher3.Utilities.isPackageEnabled(
+                com.android.launcher3.Utilities.GSA_PACKAGE, context)
+                ? com.android.launcher3.Utilities.GSA_PACKAGE : null;
     }
 
     @Override

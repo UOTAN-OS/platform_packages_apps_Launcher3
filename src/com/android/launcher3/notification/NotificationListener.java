@@ -18,6 +18,7 @@ package com.android.launcher3.notification;
 
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
+import static com.android.launcher3.util.SettingsCache.NOTIFICATION_BADGING_URI;
 import static java.util.Collections.emptyList;
 
 import android.app.Notification;
@@ -197,7 +198,9 @@ public class NotificationListener extends NotificationListenerService {
         mSettingsCache = SettingsCache.INSTANCE.get(this);
         mSettingCacheSafeCloseable = mSettingsCache.getListenableRef(NOTIFICATION_BADGING_URI)
                 .forEach(MAIN_EXECUTOR, (dotsEnabled) -> {
-                    onNotificationSettingsChanged(dotsEnabled);
+                    if (dotsEnabled) {
+                        onNotificationFullRefresh();
+                    }
                     return null;
                 });
         onNotificationFullRefresh();

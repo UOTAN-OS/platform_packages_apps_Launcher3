@@ -115,6 +115,8 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LifecycleTracker;
+import com.android.launcher3.InvariantDeviceProfile;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.QuickstepTransitionManager;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -2790,8 +2792,8 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private boolean isPopUpGestureEnabled() {
-        DisplayController.Info info = DisplayController.INSTANCE.get(mContext).getInfo();
-        return !info.isTablet(info.realBounds)
+        return InvariantDeviceProfile.INSTANCE.get(mContext).deviceType
+                == InvariantDeviceProfile.TYPE_PHONE
                 && LauncherPrefs.get(mContext).get(LauncherPrefs.POPUP_VIEW_GESTURE_ENABLED);
     }
 

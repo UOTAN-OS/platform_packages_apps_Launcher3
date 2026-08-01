@@ -398,10 +398,10 @@ public class DeviceProfile {
                     /*res*/ context.getResources(),
                     /*inv*/ inv,
                     /*metric*/ mMetrics,
+                    /*deviceProperties*/ mDeviceProperties,
                     /*isScalableGrid*/ mIsScalableGrid,
                     /*typeIndex*/ mTypeIndex,
                     /*workspaceProfile*/ mWorkspaceProfile,
-                    /*deviceProperties*/ mDeviceProperties,
                     /*context*/ context,
                     /* allAppsTopPadding */ allAppsTopPadding,
                     /* displayOptionSpec */ displayOptionSpec
@@ -577,130 +577,6 @@ public class DeviceProfile {
     }
 
     public FolderProfile updateAvailableFolderCellDimensions(Resources res, Context context) {
-/*
-    /**
-     * Updating the iconSize affects many aspects of the launcher layout, such as: iconSizePx,
-     * iconTextSizePx, iconDrawablePaddingPx, cellWidth/Height, allApps* variants,
-     * hotseat sizes, workspaceSpringLoadedShrinkFactor, folderIconSizePx, and folderIconOffsetYPx.
-     */
-    public void updateIconSize(float scale, Context context) {
-        // All apps
-        final boolean isVerticalLayout = isVerticalBarLayout();
-        if (mIsResponsiveGrid) {
-            mAllAppsProfile = AllAppsProfile.Factory.createAllAppsWithResponsive(
-                    mResponsiveAllAppsCellSpec,
-                    mResponsiveAllAppsWidthSpec,
-                    mResponsiveAllAppsHeightSpec,
-                    mIconSizeSteps,
-                    isVerticalBarLayout()
-            );
-            updateAllAppsWithResponsiveMeasures();
-        } else {
-            mAllAppsProfile = AllAppsProfile.Factory.createAllAppsProfile(
-                    context.getResources(),
-                    inv,
-                    mMetrics,
-                    mDeviceProperties,
-                    mIsScalableGrid,
-                    mTypeIndex,
-                    scale,
-                    getWorkspaceIconProfile().getIconSizePx(),
-                    mWorkspaceProfile.getIconDrawablePaddingOriginalPx()
-            );
-        }
-        updateAllAppsContainerWidth();
-        if (isVerticalLayout && !mIsResponsiveGrid) {
-            hideWorkspaceLabelsIfNotEnoughSpace();
-        }
-
-        if (inv.enableTwoLinesInAllApps
-                && !(mIsResponsiveGrid && getAllAppsProfile().getMaxAllAppsTextLineCount() == 2)) {
-            // Add extra textHeight to the existing allAppsCellHeight.
-            mAllAppsProfile = getAllAppsProfile().copyWithCellHeightPx(
-                    getAllAppsProfile().getCellHeightPx() + Utilities.calculateTextHeight(
-                            getAllAppsProfile().getIconTextSizePx())
-            );
-        }
-
-        updateHotseatSizes(getWorkspaceIconProfile().getIconSizePx());
-
-        // Folder icon
-        folderIconSizePx = Math.round(
-                getWorkspaceIconProfile().getIconSizePx() * ICON_VISIBLE_AREA_FACTOR);
-        folderIconOffsetYPx = (getWorkspaceIconProfile().getIconSizePx() - folderIconSizePx) / 2;
-
-        // Update widget padding:
-        float minSpacing = pxFromDp(MIN_WIDGET_PADDING_DP, mMetrics);
-        if (getWorkspaceIconProfile().getCellLayoutBorderSpacePx().x < minSpacing
-                || getWorkspaceIconProfile().getCellLayoutBorderSpacePx().y < minSpacing) {
-            widgetPadding.left = widgetPadding.right =
-                    Math.round(max(0,
-                            minSpacing - getWorkspaceIconProfile().getCellLayoutBorderSpacePx().x));
-            widgetPadding.top = widgetPadding.bottom =
-                    Math.round(max(0,
-                            minSpacing - getWorkspaceIconProfile().getCellLayoutBorderSpacePx().y));
-        } else {
-            widgetPadding.setEmpty();
-        }
-    }
-
-    /**
-     * This method calculates the space between the icons to achieve a certain width.
-     */
-    private int calculateHotseatBorderSpace(float hotseatWidthPx, int numExtraBorder) {
-        int numBorders = (numShownHotseatIcons - 1 + numExtraBorder);
-        if (numBorders <= 0) return 0;
-
-        float hotseatIconsTotalPx =
-                getWorkspaceIconProfile().getIconSizePx() * numShownHotseatIcons;
-        int hotseatBorderSpacePx = (int) (hotseatWidthPx - hotseatIconsTotalPx) / numBorders;
-        return Math.min(hotseatBorderSpacePx, getHotseatProfile().getMaxIconSpacePx());
-    }
-
-    private void updateAllAppsWithResponsiveMeasures() {
-        // This workaround is needed to align AllApps icons with Workspace icons
-        // since AllApps doesn't have borders between cells
-        int halfBorder = getAllAppsProfile().getBorderSpacePx().x / 2;
-        allAppsPadding.left = mResponsiveAllAppsWidthSpec.getStartPaddingPx() - halfBorder;
-        allAppsPadding.right = mResponsiveAllAppsWidthSpec.getEndPaddingPx() - halfBorder;
-    }
-
-
-    private void updateAllAppsContainerWidth() {
-        int cellLayoutHorizontalPadding =
-                (mWorkspaceProfile.getCellLayoutPaddingPx().left
-                        + mWorkspaceProfile.getCellLayoutPaddingPx().right) / 2;
-        if (mDeviceProperties.isTablet()) {
-            int usedWidth = (getAllAppsProfile().getCellWidthPx() * numShownAllAppsColumns)
-                    + (getAllAppsProfile().getBorderSpacePx().x * (numShownAllAppsColumns - 1))
-                    + allAppsPadding.left + allAppsPadding.right;
-            allAppsLeftRightMargin = max(1,
-                    (mDeviceProperties.getAvailableWidthPx() - usedWidth) / 2);
-        } else if (!mIsResponsiveGrid) {
-            allAppsPadding.left = allAppsPadding.right =
-                    max(0, getWorkspaceIconProfile().getDesiredWorkspaceHorizontalMarginPx()
-                            + cellLayoutHorizontalPadding
-                            - (getAllAppsProfile().getBorderSpacePx().x / 2));
-        }
-    }
-
-    /** Whether All Apps should be presented on a bottom sheet. */
-    public boolean shouldShowAllAppsOnSheet() {
-        return mDeviceProperties.isTablet() || Flags.allAppsSheetForHandheld();
-    }
-
-    private void setupAllAppsStyle(Context context) {
-        TypedArray allAppsStyle = context.obtainStyledAttributes(
-                inv.allAppsStyle != INVALID_RESOURCE_HANDLE ? inv.allAppsStyle
-                        : R.style.AllAppsStyleDefault, R.styleable.AllAppsStyle);
-
-        allAppsPadding.left = allAppsPadding.right = allAppsStyle.getDimensionPixelSize(
-                R.styleable.AllAppsStyle_horizontalPadding, 0);
-        allAppsStyle.recycle();
-    }
-
-    private FolderProfile updateAvailableFolderCellDimensions(Resources res, Context context) {
-*/
         FolderProfile folderProfile = updateFolderCellSize(1f, res, context);
 
         // Responsive grid doesn't need to scale the folder

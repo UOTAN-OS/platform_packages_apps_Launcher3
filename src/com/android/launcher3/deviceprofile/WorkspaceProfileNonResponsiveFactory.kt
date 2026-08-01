@@ -58,7 +58,7 @@ object WorkspaceProfileNonResponsiveFactory {
     ): Boolean {
         return deviceProperties.isPhone &&
             !deviceProperties.isLandscape &&
-            !deviceProperties.isExternalDisplay &&
+            !deviceProperties.deviceConfiguration.isExternalDisplay &&
             !deviceProperties.isTwoPanels &&
             !isVerticalLayout &&
             inv.numColumns == 4 &&

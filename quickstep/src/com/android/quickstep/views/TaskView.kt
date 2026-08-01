@@ -50,6 +50,7 @@ import androidx.core.view.updateLayoutParams
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.traceSection
 import com.android.internal.jank.Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_RECENTS
+import com.android.quickstep.RecentsModel
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.R
@@ -1533,7 +1534,7 @@ constructor(
                     return@post
                 }
 
-                RecentsModel.INSTANCE.get(context).getThumbnailCache()
+                RecentsModel.INSTANCE.get(context).thumbnailCache
                     .remove(firstTaskContainer.task.key)
                 firstTaskContainer.task.thumbnail = null
 

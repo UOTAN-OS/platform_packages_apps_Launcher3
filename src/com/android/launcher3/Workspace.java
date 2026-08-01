@@ -212,6 +212,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public static final int DEFAULT_PAGE = 0;
 
     private final int mAllAppsIconSize;
+    private View mFirstPagePinnedItem;
 
     private LayoutTransition mLayoutTransition;
     @Thunk

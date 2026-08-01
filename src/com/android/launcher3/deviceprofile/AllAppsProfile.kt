@@ -71,7 +71,7 @@ data class AllAppsProfile(
         ): Boolean {
             return deviceProperties.isPhone &&
                 !deviceProperties.isLandscape &&
-                !deviceProperties.isExternalDisplay &&
+                !deviceProperties.deviceConfiguration.isExternalDisplay &&
                 !deviceProperties.isTwoPanels &&
                 inv.numColumns == 4 &&
                 inv.numRows == 5

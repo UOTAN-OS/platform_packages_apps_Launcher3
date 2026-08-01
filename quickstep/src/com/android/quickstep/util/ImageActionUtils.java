@@ -201,35 +201,6 @@ public class ImageActionUtils {
     }
 
     /**
-     * Launch Google Lens with the current task snapshot.
-     */
-    @UiThread
-    public static void startLensActivity(Context context, Supplier<Bitmap> bitmapSupplier,
-            Rect crop, String tag) {
-        UI_HELPER_EXECUTOR.execute(() -> {
-            Bitmap bitmap = bitmapSupplier.get();
-            if (bitmap == null) {
-                Log.e(tag, "No snapshot available, not starting lens.");
-                return;
-            }
-            Intent intent = new Intent();
-            Uri uri = getImageUri(bitmap, crop, context, tag);
-            ClipData clipdata = new ClipData(new ClipDescription("content",
-                    new String[]{"image/png"}),
-                    new ClipData.Item(uri));
-            intent.setAction(Intent.ACTION_SEND)
-                    .setComponent(
-                            new ComponentName(Utilities.GSA_PACKAGE, Utilities.LENS_SHARE_ACTIVITY))
-                    .addFlags(FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    .addFlags(FLAG_GRANT_READ_URI_PERMISSION)
-                    .setType("image/png")
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .setClipData(clipdata);
-            context.startActivity(intent);
-        });
-    }
-
-    /**
      * Starts activity based on given intent created from image uri.
      */
     @WorkerThread

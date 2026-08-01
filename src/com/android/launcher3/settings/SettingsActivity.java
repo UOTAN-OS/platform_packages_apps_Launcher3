@@ -22,6 +22,7 @@ import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 
 import static com.android.launcher3.BuildConfig.IS_STUDIO_BUILD;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_MULTI_DISPLAY;
+import static com.android.launcher3.InvariantDeviceProfile.TYPE_PHONE;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
@@ -376,7 +377,7 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
                     return true;
                 case POPUP_VIEW_GESTURE_ENABLED_PREFERENCE_KEY:
                 case POPUP_VIEW_GESTURE_THRESHOLD_PREFERENCE_KEY:
-                    return !info.isTablet(info.realBounds);
+                    return InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType == TYPE_PHONE;
                 case FIXED_LANDSCAPE_MODE:
                     if ((InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
                                     == TYPE_MULTI_DISPLAY)
