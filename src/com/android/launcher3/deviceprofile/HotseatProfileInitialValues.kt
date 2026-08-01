@@ -167,8 +167,9 @@ data class HotseatProfileInitialValues(
                     )
                 else res.getDimensionPixelSize(R.dimen.spring_loaded_hotseat_top_margin)
 
-            val hotseatQsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height)
-            val hotseatQsbShadowHeight = res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
+            val hotseatQsbHeight = qsbHeight
+            val hotseatQsbShadowHeight =
+                if (qsbHeight > 0) res.getDimensionPixelSize(R.dimen.qsb_shadow_height) else 0
 
             var hotseatQsbSpace: Int = responsiveHotseatSpec.hotseatQsbSpace
             val hotseatBarBottomSpace: Int = responsiveHotseatSpec.edgePadding
@@ -217,7 +218,7 @@ data class HotseatProfileInitialValues(
                         res.getDimensionPixelSize(R.dimen.max_hotseat_icon_space)
                     else Int.MAX_VALUE,
                 barBottomSpacePx = barBottomSpacePx,
-                qsbSpace = hotseatQsbSpace,
+                qsbSpace = if (qsbHeight > 0) hotseatQsbSpace else 0,
                 barSizePx =
                     calculateHotseatBarSizePx(
                         hotseatIconSizePx = responsiveWorkspaceCellSpec.iconSize,
@@ -226,7 +227,7 @@ data class HotseatProfileInitialValues(
                         barWorkspaceSpacePx = 0,
                         qsbVisualHeight = qsbVisualHeight,
                         barBottomSpacePx = barBottomSpacePx,
-                        qsbSpace = hotseatQsbSpace,
+                        qsbSpace = if (qsbHeight > 0) hotseatQsbSpace else 0,
                         isQsbInline = isQsbInline,
                     ),
                 isQsbInline = isQsbInline,
@@ -286,8 +287,9 @@ data class HotseatProfileInitialValues(
                 }
             val hotseatBarWorkspaceSpacePx =
                 res.getDimensionPixelSize(R.dimen.dynamic_grid_hotseat_side_padding)
-            val hotseatQsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height)
-            val hotseatQsbShadowHeight = res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
+            val hotseatQsbHeight = qsbHeight
+            val hotseatQsbShadowHeight =
+                if (qsbHeight > 0) res.getDimensionPixelSize(R.dimen.qsb_shadow_height) else 0
 
             var hotseatQsbSpace = pxFromDp(inv.hotseatQsbSpace[typeIndex], metrics)
             var hotseatBarBottomSpace = pxFromDp(inv.hotseatBarBottomSpace[typeIndex], metrics)
@@ -341,7 +343,7 @@ data class HotseatProfileInitialValues(
                         res.getDimensionPixelSize(R.dimen.max_hotseat_icon_space)
                     else Int.MAX_VALUE,
                 barBottomSpacePx = barBottomSpacePx,
-                qsbSpace = hotseatQsbSpace,
+                qsbSpace = if (qsbHeight > 0) hotseatQsbSpace else 0,
                 barSizePx =
                     calculateHotseatBarSizePx(
                         hotseatIconSizePx = pxFromDp(inv.iconSize[typeIndex], metrics),
@@ -350,7 +352,7 @@ data class HotseatProfileInitialValues(
                         barWorkspaceSpacePx = barWorkspaceSpacePx,
                         qsbVisualHeight = qsbVisualHeight,
                         barBottomSpacePx = barBottomSpacePx,
-                        qsbSpace = hotseatQsbSpace,
+                        qsbSpace = if (qsbHeight > 0) hotseatQsbSpace else 0,
                         isQsbInline = isQsbInline,
                     ),
                 isQsbInline = isQsbInline,
