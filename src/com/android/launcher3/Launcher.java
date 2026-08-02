@@ -639,6 +639,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 return;
             }
             dispatchDeviceProfileChanged();
+            mOverlayManager.onDeviceProvideChanged();
             reapplyUi();
             mDragLayer.recreateControllers();
 
@@ -940,6 +941,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     @Override
     protected void onStop() {
+        mOverlayManager.onActivityStopped();
         super.onStop();
         hideKeyboard();
         logStopAndResume(false /* isResume */);
@@ -953,6 +955,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onStart() {
         TraceHelper.INSTANCE.beginSection(ON_START_EVT);
         super.onStart();
+        mOverlayManager.onActivityStarted();
         mAppWidgetHolder.setActivityStarted(true);
         TraceHelper.INSTANCE.endSection();
     }
@@ -1120,6 +1123,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onResume() {
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+        mOverlayManager.onActivityResumed();
         mLauncherUiState.setIsResumedActivity(true);
         DragView.removeAllViews(this);
         TraceHelper.INSTANCE.endSection();
@@ -1130,6 +1134,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         // Ensure that items added to Launcher are queued until Launcher returns
         ItemInstallQueue.INSTANCE.get(this).pauseModelPush(FLAG_ACTIVITY_PAUSED);
 
+        mOverlayManager.onActivityPaused();
         super.onPause();
         mLauncherUiState.setIsResumedActivity(false);
         mDragController.cancelDrag();
@@ -1408,7 +1413,14 @@ public class Launcher extends StatefulActivity<LauncherState>
     private final ScreenOnListener mScreenOnListener = this::onScreenOnChanged;
 
     @Override
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mOverlayManager.onAttachedToWindow();
+    }
+
+    @Override
     public void onDetachedFromWindow() {
+        mOverlayManager.onDetachedFromWindow();
         super.onDetachedFromWindow();
         closeContextMenu();
     }
