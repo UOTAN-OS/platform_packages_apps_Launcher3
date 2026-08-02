@@ -341,8 +341,12 @@ public class Hotseat extends CellLayout implements Insettable {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
         DeviceProfile dp = mActivity.getDeviceProfile();
+        int qsbWidth = dp.getHotseatProfile().getQsbWidth();
+        if (qsbWidth == 0) {
+            qsbWidth = getMeasuredWidth() - getPaddingLeft() - getPaddingRight();
+        }
         mQsb.measure(
-                makeMeasureSpec(dp.getHotseatProfile().getQsbWidth(), MeasureSpec.EXACTLY),
+                makeMeasureSpec(qsbWidth, MeasureSpec.EXACTLY),
                 makeMeasureSpec(dp.getHotseatProfile().getQsbHeight(), MeasureSpec.EXACTLY)
         );
     }
